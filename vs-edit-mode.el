@@ -6,7 +6,7 @@
 ;; Author: Shen, Jen-Chieh <jcs090218@gmail.com>
 ;; URL: https://github.com/emacs-vs/vs-edit-mode
 ;; Version: 0.3.0
-;; Package-Requires: ((emacs "28.1") (noflet "0.0.15") (mwim "0.4") (ts-fold "0.1.0") (savefold "0.0.1") (fold-this "0.4.4"))
+;; Package-Requires: ((emacs "28.1") (noflet "0.0.15") (mwim "0.4") (treesit-fold "0.1.0") (savefold "0.0.1") (fold-this "0.4.4"))
 ;; Keywords: convenience editing vs
 
 ;; This file is NOT part of GNU Emacs.
@@ -37,7 +37,7 @@
 
   (require 'mwim)
   (require 'noflet)
-  (require 'ts-fold)
+  (require 'treesit-fold)
   (require 'savefold)
   (require 'fold-this))
 
@@ -85,10 +85,10 @@
 (defvar tree-sitter-tree)
 (declare-function tsc-node-start-position "ext:tsc.el")
 (declare-function tsc-node-end-position "ext:tsc.el")
-(declare-function ts-fold--foldable-node-at-pos "ext:ts-fold.el")
+(declare-function treesit-fold--foldable-node-at-pos "ext:treesit-fold.el")
 
-(declare-function savefold-ts-fold--save-folds "ext:savefold-ts-fold.el")
-(declare-function savefold-ts-fold--recover-folds "ext:savefold-ts-fold.el")
+(declare-function savefold-treesit-fold--save-folds "ext:savefold-treesit-fold.el")
+(declare-function savefold-treesit-fold--recover-folds "ext:savefold-treesit-fold.el")
 
 (declare-function fold-this-unfold-at-point "ext:fold-this.el")
 (declare-function fold-this-unfold-all "ext:fold-this.el")
@@ -408,14 +408,14 @@ The arguments START, END and COLUMN came from the original
 function `indent-region'."
   (interactive "r\nP")
   ;; First unfold all before indenting.
-  (when savefold-ts-fold-mode
-    (savefold-ts-fold--save-folds)
-    (ts-fold-open-all))
+  (when savefold-treesit-fold-mode
+    (savefold-treesit-fold--save-folds)
+    (treesit-fold-open-all))
   ;; Do indentation only when there is no fold region.
   (indent-region start end column)
   ;; Then recover it.
-  (when savefold-ts-fold-mode
-    (savefold-ts-fold--recover-folds)))
+  (when savefold-treesit-fold-mode
+    (savefold-treesit-fold--recover-folds)))
 
 ;;;###autoload
 (defun vs-edit-format-document ()
@@ -442,9 +442,9 @@ function `indent-region'."
 
 (defun vs-edit--range-at-pos ()
   "Return the range at position."
-  (require 'ts-fold)
+  (require 'treesit-fold)
   (when-let* ((tree-sitter-tree)
-              (node (ts-fold--foldable-node-at-pos)))
+              (node (treesit-fold--foldable-node-at-pos)))
     (cons (tsc-node-start-position node) (tsc-node-end-position node))))
 
 (defun vs-edit--range-diff ()
@@ -478,7 +478,7 @@ function `indent-region'."
   (save-excursion
     (vs-edit--to-smallest-range)
     (when (vs-edit--comment-p) (back-to-indentation))
-    (ts-fold-close)))
+    (treesit-fold-close)))
 
 (defun vs-edit--fold-open-node ()  ; internal
   "Open node at the end of line, inspired from Visual Studio."
@@ -488,7 +488,7 @@ function `indent-region'."
     (let ((before-pt (vs-edit--point-at-pos (beginning-of-visual-line)))
           after-pt
           result)
-      (setq result (ts-fold-open))
+      (setq result (treesit-fold-open))
       (setq after-pt (vs-edit--point-at-pos (beginning-of-visual-line)))
       (unless (= after-pt before-pt)
         (goto-char before-pt)
@@ -504,7 +504,7 @@ function `indent-region'."
          (call-interactively #'fold-this))
         (t
          (when-let* ((ov (or (ignore-errors (vs-edit--fold-close-node))
-                             (ignore-errors (ts-fold-close))
+                             (ignore-errors (treesit-fold-close))
                              (progn (require 'hideshow)
                                     (hs-hide-block))))
                      (beg (overlay-start ov))
@@ -516,7 +516,7 @@ function `indent-region'."
   "Open the current scope of the node."
   (interactive)
   (or (ignore-errors (vs-edit--fold-open-node))
-      (ignore-errors (ts-fold-open))
+      (ignore-errors (treesit-fold-open))
       (progn
         (require 'hideshow)
         (hs-show-block))
@@ -532,7 +532,7 @@ function `indent-region'."
          (require 'fold-this)
          (user-error "No default region fold all action"))
         (t
-         (or (ignore-errors (ts-fold-close-all))
+         (or (ignore-errors (treesit-fold-close-all))
              (progn
                (require 'hideshow)
                (hs-hide-all))))))
@@ -541,7 +541,7 @@ function `indent-region'."
 (defun vs-edit-fold-open-all ()
   "Open all nodes in buffer."
   (interactive)
-  (or (ignore-errors (ts-fold-open-all))
+  (or (ignore-errors (treesit-fold-open-all))
       (progn
         (require 'hideshow)
         (hs-show-all))
